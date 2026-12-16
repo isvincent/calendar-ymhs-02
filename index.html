@@ -101,6 +101,8 @@
   table.month .dots { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 3px; }
   table.month .dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--c); }
   table.month .more { font-size: 10px; color: var(--muted); }
+  table.month .cell-titles { display: none; }
+  .month-summary { color: var(--muted); font-size: 13px; margin: 8px 2px 0; }
   .search-box {
     width: 100%; font-size: 16px; padding: 12px 14px; margin-top: 14px;
     border: 1px solid var(--border); border-radius: 12px;
@@ -141,6 +143,12 @@
     .today-card { padding: 18px 22px; }
     .today-card .date { font-size: 17px; }
     table.month td { height: 92px; padding: 6px 8px; }
+    table.month .dots { display: none; }
+    table.month .cell-titles { display: block; margin-top: 3px; }
+    table.month .cell-titles div {
+      font-size: 11px; line-height: 1.35; white-space: nowrap; overflow: hidden;
+      text-overflow: ellipsis; border-left: 3px solid var(--c); padding-left: 4px; margin-bottom: 2px;
+    }
     table.month .dnum { font-size: 14px; }
     /* 桌機改成頂部導覽列 */
     nav.tabs { top: 0; bottom: auto; border-top: none; border-bottom: 1px solid var(--border); padding-bottom: 0; }
@@ -319,21 +327,36 @@ function renderMonth(el) {
       const dots = list.slice(0, 4).map((ev) =>
         `<i style="--c:${esc((DATA.calendars[ev.calendar] || {}).color || '#888')}"></i>`).join('');
       const more = list.length > 4 ? `<span class="more">+${list.length - 4}</span>` : '';
+      const titles = list.slice(0, 2).map((ev) =>
+        `<div style="--c:${esc((DATA.calendars[ev.calendar] || {}).color || '#888')}">${esc(ev.title)}</div>`).join('')
+        + (list.length > 2 ? `<div class="more">+${list.length - 2} 項</div>` : '');
       html += `<td data-day="${key}" class="${date.getMonth() !== m ? 'other' : ''} ${key === todayKey ? 'today' : ''} ${key === selectedDay ? 'sel' : ''}">
-        <div class="dnum">${date.getDate()}</div><div class="dots">${dots}${more}</div></td>`;
+        <div class="dnum">${date.getDate()}</div><div class="dots">${dots}${more}</div><div class="cell-titles">${titles}</div></td>`;
     }
     html += '</tr>';
   }
   html += '</table>';
-  const sel = selectedDay || todayKey;
+  const monthPrefix = `${y}-${pad(m + 1)}-`;
+  const monthDays = [...byDay.keys()].filter((k) => k.startsWith(monthPrefix)).sort();
+  const monthCount = monthDays.reduce((n, k) => n + byDay.get(k).length, 0);
+  html += `<div class="month-summary">本月共 ${monthCount} 項活動，點日期看當天內容</div>`;
+  if (!selectedDay || !selectedDay.startsWith(monthPrefix)) {
+    selectedDay = monthDays[0] || `${monthPrefix}01`;
+  }
+  const sel = selectedDay;
   const list = byDay.get(sel) || [];
   html += dayHeading(sel);
   html += list.length ? list.map(eventCard).join('') : '<div class="empty">這天沒有活動</div>';
   el.innerHTML = html;
-  el.querySelector('#prevMonth').onclick = () => { monthCursor = new Date(y, m - 1, 1); render(); };
-  el.querySelector('#nextMonth').onclick = () => { monthCursor = new Date(y, m + 1, 1); render(); };
+  el.querySelector('#prevMonth').onclick = () => { monthCursor = new Date(y, m - 1, 1); selectedDay = null; render(); };
+  el.querySelector('#nextMonth').onclick = () => { monthCursor = new Date(y, m + 1, 1); selectedDay = null; render(); };
   el.querySelectorAll('td[data-day]').forEach((td) => {
-    td.onclick = () => { selectedDay = td.dataset.day; render(); };
+    td.onclick = () => {
+      selectedDay = td.dataset.day;
+      const [yy, mm] = selectedDay.split('-').map(Number);
+      monthCursor = new Date(yy, mm - 1, 1);
+      render();
+    };
   });
 }
 

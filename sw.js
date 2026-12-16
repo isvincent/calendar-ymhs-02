@@ -4,7 +4,7 @@
 // - data/events.json：網路優先（拿到最新同步資料），離線時用上次快取
 // - 其他同源檔案：快取優先，背景更新（stale-while-revalidate）
 // 修改前端程式後，請把 CACHE_VERSION 加 1，舊快取會自動清除。
-const CACHE_VERSION = 'v1';
+const CACHE_VERSION = 'v2';
 const CACHE_NAME = `ymhs-calendar-${CACHE_VERSION}`;
 
 const APP_SHELL = [
