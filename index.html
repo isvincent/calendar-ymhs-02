@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>楊梅高中行事曆</title>
+<meta name="description" content="桃園市立楊梅高中行事曆，同步學校與各處室 Google 日曆">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#8a5a2b">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#171410">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="梅高行事曆">
+<style>
+  :root {
+    --bg: #faf7f2; --card: #ffffff; --text: #26221d; --muted: #7a7264;
+    --border: #e8e0d2; --accent: #8a5a2b; --accent-text: #ffffff;
+    --chip-off: #efe9dd; --shadow: 0 1px 3px rgba(60,45,20,.08);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #171410; --card: #221e18; --text: #f0e9dc; --muted: #a89c87;
+      --border: #3a332a; --accent: #c98f4e; --accent-text: #1d1710;
+      --chip-off: #2c261e; --shadow: none;
+    }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC",
+      "PingFang TC", "Microsoft JhengHei", sans-serif;
+    line-height: 1.5;
+  }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 0 14px calc(84px + env(safe-area-inset-bottom)); }
+  header { padding: calc(18px + env(safe-area-inset-top)) 2px 6px; }
+  h1 { font-size: 24px; margin: 0; letter-spacing: .02em; }
+  .sub { color: var(--muted); font-size: 13px; margin-top: 2px; }
+  .today-card {
+    background: var(--accent); color: var(--accent-text); border-radius: 16px;
+    padding: 14px 16px; margin: 12px 0; box-shadow: var(--shadow);
+  }
+  .today-card .date { font-size: 15px; font-weight: 700; }
+  .today-card .count { font-size: 13px; opacity: .88; margin-top: 2px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 4px; }
+  .chip {
+    border: 1px solid var(--border); background: var(--chip-off); color: var(--muted);
+    border-radius: 999px; padding: 5px 12px 5px 9px; font-size: 13px; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px; font-family: inherit;
+  }
+  .chip .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--c); }
+  .chip.on { background: var(--card); color: var(--text); font-weight: 600; box-shadow: var(--shadow); }
+  .chip:not(.on) .dot { opacity: .35; }
+  h2.day { font-size: 15px; margin: 20px 2px 8px; display: flex; align-items: baseline; gap: 8px; }
+  h2.day .rel { color: var(--accent); font-size: 13px; font-weight: 700; }
+  h2.day .wd { color: var(--muted); font-size: 13px; font-weight: 400; }
+  .event {
+    background: var(--card); border: 1px solid var(--border); border-left: 4px solid var(--c);
+    border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; cursor: pointer;
+    box-shadow: var(--shadow); width: 100%; text-align: left; font-family: inherit; color: inherit;
+  }
+  .event .title { font-size: 15px; font-weight: 600; }
+  .event .meta { font-size: 13px; color: var(--muted); margin-top: 2px; }
+  .event .meta .cal { color: var(--c); font-weight: 600; }
+  .empty, .notice {
+    background: var(--card); border: 1px dashed var(--border); border-radius: 12px;
+    padding: 18px 14px; color: var(--muted); text-align: center; font-size: 14px; margin-top: 14px;
+  }
+  .notice { border-style: solid; color: var(--text); text-align: left; }
+  nav.tabs {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
+    background: var(--card); border-top: 1px solid var(--border);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  nav.tabs .inner { max-width: 720px; margin: 0 auto; display: flex; }
+  nav.tabs button {
+    flex: 1; background: none; border: none; padding: 10px 0 8px; cursor: pointer;
+    font-size: 13px; color: var(--muted); font-family: inherit;
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+  }
+  nav.tabs button svg { width: 22px; height: 22px; }
+  nav.tabs button.on { color: var(--accent); font-weight: 700; }
+  .month-head { display: flex; align-items: center; justify-content: space-between; margin: 14px 2px 8px; }
+  .month-head .label { font-size: 17px; font-weight: 700; }
+  .month-head button {
+    border: 1px solid var(--border); background: var(--card); color: var(--text);
+    border-radius: 10px; width: 38px; height: 38px; font-size: 17px; cursor: pointer;
+  }
+  table.month { width: 100%; border-collapse: separate; border-spacing: 3px; table-layout: fixed; }
+  table.month th { font-size: 12px; color: var(--muted); font-weight: 600; padding: 2px 0; }
+  table.month td {
+    background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+    vertical-align: top; height: 64px; padding: 4px 5px; cursor: pointer; overflow: hidden;
+  }
+  table.month td.other { opacity: .38; }
+  table.month td.today { border-color: var(--accent); border-width: 2px; }
+  table.month td.sel { outline: 2px solid var(--accent); outline-offset: -2px; }
+  table.month .dnum { font-size: 13px; font-weight: 600; }
+  table.month .dots { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 3px; }
+  table.month .dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--c); }
+  table.month .more { font-size: 10px; color: var(--muted); }
+  .search-box {
+    width: 100%; font-size: 16px; padding: 12px 14px; margin-top: 14px;
+    border: 1px solid var(--border); border-radius: 12px;
+    background: var(--card); color: var(--text); font-family: inherit;
+  }
+  dialog {
+    border: none; border-radius: 18px; padding: 0; max-width: min(92vw, 480px); width: 100%;
+    background: var(--card); color: var(--text); box-shadow: 0 12px 40px rgba(0,0,0,.25);
+  }
+  dialog::backdrop { background: rgba(20,15,8,.45); }
+  .sheet { padding: 20px 20px calc(16px + env(safe-area-inset-bottom)); }
+  .sheet .cal-tag { font-size: 13px; font-weight: 700; color: var(--c); }
+  .sheet h3 { margin: 4px 0 10px; font-size: 19px; line-height: 1.35; }
+  .sheet .row { font-size: 14px; margin: 6px 0; }
+  .sheet .row b { color: var(--muted); font-weight: 600; margin-right: 8px; }
+  .sheet .desc { white-space: pre-wrap; word-break: break-word; font-size: 14px;
+    background: var(--bg); border-radius: 10px; padding: 10px 12px; margin-top: 12px; }
+  .sheet .actions { display: flex; gap: 10px; margin-top: 18px; }
+  .sheet .actions a, .sheet .actions button {
+    flex: 1; text-align: center; padding: 11px; border-radius: 12px; font-size: 14px;
+    text-decoration: none; cursor: pointer; font-family: inherit;
+  }
+  .sheet .primary { background: var(--accent); color: var(--accent-text); border: none; font-weight: 700; }
+  .sheet .ghost { background: none; border: 1px solid var(--border); color: var(--text); }
+  footer { color: var(--muted); font-size: 12px; text-align: center; margin-top: 28px; }
+
+  /* ===== RWD：平板與桌機 ===== */
+  .install-btn {
+    display: none; margin-top: 10px; border: none; cursor: pointer;
+    background: var(--accent); color: var(--accent-text); font-weight: 700;
+    border-radius: 999px; padding: 9px 18px; font-size: 14px; font-family: inherit;
+  }
+  .install-btn.show { display: inline-block; }
+  @media (min-width: 768px) {
+    .wrap { max-width: 960px; padding: 0 24px 48px; }
+    header { padding-top: 28px; }
+    h1 { font-size: 30px; }
+    .today-card { padding: 18px 22px; }
+    .today-card .date { font-size: 17px; }
+    table.month td { height: 92px; padding: 6px 8px; }
+    table.month .dnum { font-size: 14px; }
+    /* 桌機改成頂部導覽列 */
+    nav.tabs { top: 0; bottom: auto; border-top: none; border-bottom: 1px solid var(--border); padding-bottom: 0; }
+    nav.tabs .inner { max-width: 960px; justify-content: flex-end; padding: 0 24px; }
+    nav.tabs button { flex: 0 0 auto; flex-direction: row; gap: 7px; padding: 14px 18px; font-size: 14px; }
+    nav.tabs button svg { width: 19px; height: 19px; }
+    body { padding-top: 52px; }
+  }
+  @media (min-width: 1200px) {
+    .wrap { max-width: 1120px; }
+    nav.tabs .inner { max-width: 1120px; }
+    /* 寬螢幕議程與搜尋結果雙欄排列，日期標題跨整欄 */
+    #view { display: grid; grid-template-columns: 1fr 1fr; column-gap: 16px; align-items: start; }
+    #view > h2.day, #view > .empty, #view > .notice,
+    #view > .month-head, #view > table.month, #view > .search-box { grid-column: 1 / -1; }
+    #view > .event { margin-bottom: 12px; }
+  }
+  @media (max-width: 380px) {
+    h1 { font-size: 21px; }
+    table.month td { height: 54px; }
+    .chip { font-size: 12px; padding: 4px 10px 4px 8px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>楊梅高中行事曆</h1>
+    <div class="sub" id="syncInfo">載入中…</div>
+    <button class="install-btn" id="installBtn">安裝到主畫面</button>
+  </header>
+  <div class="today-card">
+    <div class="date" id="todayDate"></div>
+    <div class="count" id="todayCount"></div>
+  </div>
+  <div class="chips" id="chips"></div>
+  <main id="view"></main>
+  <footer>資料來源：楊梅高中各處室 Google 日曆（公開日曆，每小時自動同步）</footer>
+</div>
+
+<nav class="tabs"><div class="inner">
+  <button data-tab="agenda" class="on">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>
+    議程
+  </button>
+  <button data-tab="month">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+    月曆
+  </button>
+  <button data-tab="search">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    搜尋
+  </button>
+</div></nav>
+
+<dialog id="detail"></dialog>
+
+<script>
+const TZ = 'Asia/Taipei';
+const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六'];
+let DATA = { calendars: [], events: [], generatedAt: null, errors: [] };
+let activeCals = new Set();
+let tab = 'agenda';
+let monthCursor = startOfMonth();
+let selectedDay = null;
+let query = '';
+
+function taipeiNow() {
+  return new Date(new Date().toLocaleString('en-US', { timeZone: TZ }));
+}
+function pad(n) { return String(n).padStart(2, '0'); }
+function dateKey(d) { return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; }
+function startOfMonth() { const t = taipeiNow(); return new Date(t.getFullYear(), t.getMonth(), 1); }
+
+function evStart(ev) {
+  return ev.allDay ? new Date(ev.start + 'T00:00:00') : new Date(new Date(ev.start).toLocaleString('en-US', { timeZone: TZ }));
+}
+function evEnd(ev) {
+  return ev.allDay ? new Date(ev.end + 'T00:00:00') : new Date(new Date(ev.end).toLocaleString('en-US', { timeZone: TZ }));
+}
+function evDays(ev) {
+  const days = [];
+  const s = evStart(ev); let e = evEnd(ev);
+  if (ev.allDay) e = new Date(e.getTime() - 86400000);
+  const cur = new Date(s.getFullYear(), s.getMonth(), s.getDate());
+  const last = new Date(e.getFullYear(), e.getMonth(), e.getDate());
+  while (cur <= last && days.length < 62) {
+    days.push(dateKey(cur));
+    cur.setDate(cur.getDate() + 1);
+  }
+  return days;
+}
+function timeLabel(ev) {
+  if (ev.allDay) {
+    const days = evDays(ev);
+    return days.length > 1 ? `整天・共 ${days.length} 天` : '整天';
+  }
+  const s = evStart(ev), e = evEnd(ev);
+  const t = (d) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  return dateKey(s) === dateKey(e) ? `${t(s)}–${t(e)}` : `${t(s)} 起`;
+}
+function visibleEvents() {
+  return DATA.events.filter((ev) => activeCals.has(ev.calendar));
+}
+function eventsByDay() {
+  const map = new Map();
+  for (const ev of visibleEvents()) {
+    for (const day of evDays(ev)) {
+      if (!map.has(day)) map.set(day, []);
+      map.get(day).push(ev);
+    }
+  }
+  for (const list of map.values()) {
+    list.sort((a, b) => (a.allDay === b.allDay ? evStart(a) - evStart(b) : a.allDay ? -1 : 1));
+  }
+  return map;
+}
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function eventCard(ev) {
+  const cal = DATA.calendars[ev.calendar] || {};
+  return `<button class="event" style="--c:${esc(cal.color || '#888')}" data-ev="${esc(ev.id)}">
+    <div class="title">${esc(ev.title)}</div>
+    <div class="meta"><span class="cal">${esc(cal.name || '')}</span>・${esc(timeLabel(ev))}${ev.location ? '・' + esc(ev.location) : ''}</div>
+  </button>`;
+}
+function dayHeading(key) {
+  const [y, m, d] = key.split('-').map(Number);
+  const date = new Date(y, m - 1, d);
+  const today = dateKey(taipeiNow());
+  const tomorrow = dateKey(new Date(taipeiNow().getTime() + 86400000));
+  const rel = key === today ? '今天' : key === tomorrow ? '明天' : '';
+  return `<h2 class="day">${rel ? `<span class="rel">${rel}</span>` : ''}${m} 月 ${d} 日 <span class="wd">星期${WEEKDAYS[date.getDay()]}</span></h2>`;
+}
+
+function renderAgenda(el) {
+  const byDay = eventsByDay();
+  const today = taipeiNow();
+  let html = '';
+  let shown = 0;
+  for (let i = 0; i < 30; i += 1) {
+    const key = dateKey(new Date(today.getFullYear(), today.getMonth(), today.getDate() + i));
+    const list = byDay.get(key) || [];
+    if (i === 0) {
+      html += dayHeading(key);
+      html += list.length ? list.map(eventCard).join('') : '<div class="empty">今天沒有活動</div>';
+      shown += list.length;
+    } else if (list.length) {
+      html += dayHeading(key) + list.map(eventCard).join('');
+      shown += list.length;
+    }
+  }
+  if (!shown) html += '<div class="empty">未來 30 天沒有符合篩選的活動</div>';
+  el.innerHTML = html;
+}
+
+function renderMonth(el) {
+  const byDay = eventsByDay();
+  const y = monthCursor.getFullYear(), m = monthCursor.getMonth();
+  const first = new Date(y, m, 1);
+  const start = new Date(y, m, 1 - first.getDay());
+  const todayKey = dateKey(taipeiNow());
+  let html = `<div class="month-head">
+      <button id="prevMonth" aria-label="上個月">‹</button>
+      <div class="label">${y} 年 ${m + 1} 月</div>
+      <button id="nextMonth" aria-label="下個月">›</button>
+    </div>
+    <table class="month"><tr>${WEEKDAYS.map((w) => `<th>${w}</th>`).join('')}</tr>`;
+  for (let week = 0; week < 6; week += 1) {
+    html += '<tr>';
+    for (let dow = 0; dow < 7; dow += 1) {
+      const date = new Date(start.getFullYear(), start.getMonth(), start.getDate() + week * 7 + dow);
+      const key = dateKey(date);
+      const list = byDay.get(key) || [];
+      const dots = list.slice(0, 4).map((ev) =>
+        `<i style="--c:${esc((DATA.calendars[ev.calendar] || {}).color || '#888')}"></i>`).join('');
+      const more = list.length > 4 ? `<span class="more">+${list.length - 4}</span>` : '';
+      html += `<td data-day="${key}" class="${date.getMonth() !== m ? 'other' : ''} ${key === todayKey ? 'today' : ''} ${key === selectedDay ? 'sel' : ''}">
+        <div class="dnum">${date.getDate()}</div><div class="dots">${dots}${more}</div></td>`;
+    }
+    html += '</tr>';
+  }
+  html += '</table>';
+  const sel = selectedDay || todayKey;
+  const list = byDay.get(sel) || [];
+  html += dayHeading(sel);
+  html += list.length ? list.map(eventCard).join('') : '<div class="empty">這天沒有活動</div>';
+  el.innerHTML = html;
+  el.querySelector('#prevMonth').onclick = () => { monthCursor = new Date(y, m - 1, 1); render(); };
+  el.querySelector('#nextMonth').onclick = () => { monthCursor = new Date(y, m + 1, 1); render(); };
+  el.querySelectorAll('td[data-day]').forEach((td) => {
+    td.onclick = () => { selectedDay = td.dataset.day; render(); };
+  });
+}
+
+function renderSearch(el) {
+  const q = query.trim().toLowerCase();
+  let html = `<input class="search-box" id="q" type="search" placeholder="搜尋活動，例如：期末考、運動會"
+    value="${esc(query)}" autocomplete="off">`;
+  if (q) {
+    const results = visibleEvents()
+      .filter((ev) => (ev.title + ' ' + (ev.location || '') + ' ' + (ev.description || '')).toLowerCase().includes(q))
+      .slice(0, 100);
+    const byDay = new Map();
+    for (const ev of results) {
+      const key = evDays(ev)[0];
+      if (!byDay.has(key)) byDay.set(key, []);
+      byDay.get(key).push(ev);
+    }
+    if (!results.length) html += '<div class="empty">找不到符合的活動</div>';
+    for (const key of [...byDay.keys()].sort()) {
+      html += dayHeading(key) + byDay.get(key).map(eventCard).join('');
+    }
+  } else {
+    html += '<div class="empty">輸入關鍵字搜尋全部活動</div>';
+  }
+  el.innerHTML = html;
+  const input = el.querySelector('#q');
+  input.oninput = () => {
+    query = input.value;
+    const pos = input.selectionStart;
+    render();
+    const again = document.querySelector('#q');
+    again.focus();
+    again.setSelectionRange(pos, pos);
+  };
+}
+
+function renderChips() {
+  document.querySelector('#chips').innerHTML = DATA.calendars.map((cal, i) =>
+    `<button class="chip ${activeCals.has(i) ? 'on' : ''}" data-cal="${i}" style="--c:${esc(cal.color)}">
+       <span class="dot"></span>${esc(cal.name)}
+     </button>`).join('');
+  document.querySelectorAll('.chip').forEach((chip) => {
+    chip.onclick = () => {
+      const i = Number(chip.dataset.cal);
+      if (activeCals.has(i)) activeCals.delete(i); else activeCals.add(i);
+      render();
+    };
+  });
+}
+
+function render() {
+  const today = taipeiNow();
+  document.querySelector('#todayDate').textContent =
+    `${today.getFullYear()} 年 ${today.getMonth() + 1} 月 ${today.getDate()} 日・星期${WEEKDAYS[today.getDay()]}`;
+  const todayList = eventsByDay().get(dateKey(today)) || [];
+  document.querySelector('#todayCount').textContent =
+    todayList.length ? `今天有 ${todayList.length} 項活動` : '今天沒有活動';
+  renderChips();
+  const el = document.querySelector('#view');
+  if (!DATA.events.length) {
+    el.innerHTML = '<div class="notice">目前還沒有日曆資料。如果這是剛上架的網站，請到 GitHub repo 的 Actions 頁面手動執行一次「同步日曆並發布」，完成後重新整理這一頁。</div>';
+    return;
+  }
+  if (tab === 'agenda') renderAgenda(el);
+  else if (tab === 'month') renderMonth(el);
+  else renderSearch(el);
+  el.querySelectorAll('[data-ev]').forEach((btn) => {
+    btn.onclick = () => showDetail(btn.dataset.ev);
+  });
+}
+
+function showDetail(id) {
+  const ev = DATA.events.find((e) => e.id === id);
+  if (!ev) return;
+  const cal = DATA.calendars[ev.calendar] || {};
+  const days = evDays(ev);
+  const fmtDay = (key) => {
+    const [y, m, d] = key.split('-').map(Number);
+    return `${y} 年 ${m} 月 ${d} 日（星期${WEEKDAYS[new Date(y, m - 1, d).getDay()]}）`;
+  };
+  const when = ev.allDay
+    ? (days.length > 1 ? `${fmtDay(days[0])} ～ ${fmtDay(days[days.length - 1])}・整天` : `${fmtDay(days[0])}・整天`)
+    : `${fmtDay(days[0])} ${timeLabel(ev)}`;
+  const googleUrl = 'https://calendar.google.com/calendar/r?cid=' + encodeURIComponent(cal.id || '');
+  const dlg = document.querySelector('#detail');
+  dlg.innerHTML = `<div class="sheet" style="--c:${esc(cal.color || '#888')}">
+    <div class="cal-tag">${esc(cal.name || '')}</div>
+    <h3>${esc(ev.title)}</h3>
+    <div class="row"><b>時間</b>${esc(when)}</div>
+    ${ev.location ? `<div class="row"><b>地點</b>${esc(ev.location)}</div>` : ''}
+    ${ev.description ? `<div class="desc">${esc(ev.description)}</div>` : ''}
+    <div class="actions">
+      <a class="primary" href="${esc(googleUrl)}" target="_blank" rel="noopener">在 Google 日曆開啟</a>
+      <button class="ghost" id="closeDlg">關閉</button>
+    </div>
+  </div>`;
+  dlg.querySelector('#closeDlg').onclick = () => dlg.close();
+  dlg.onclick = (e) => { if (e.target === dlg) dlg.close(); };
+  dlg.showModal();
+}
+
+document.querySelectorAll('nav.tabs button').forEach((btn) => {
+  btn.onclick = () => {
+    tab = btn.dataset.tab;
+    document.querySelectorAll('nav.tabs button').forEach((b) => b.classList.toggle('on', b === btn));
+    window.scrollTo(0, 0);
+    render();
+  };
+});
+
+async function load() {
+  try {
+    const res = await fetch('data/events.json', { cache: 'no-cache' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    DATA = await res.json();
+  } catch (err) {
+    document.querySelector('#syncInfo').textContent = '資料載入失敗，請稍後重新整理';
+    return;
+  }
+  activeCals = new Set(DATA.calendars.map((_, i) => i));
+  const info = document.querySelector('#syncInfo');
+  if (DATA.generatedAt) {
+    const t = new Date(DATA.generatedAt).toLocaleString('zh-TW', {
+      timeZone: TZ, month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false,
+    });
+    info.textContent = `上次同步：${t}・共 ${DATA.events.length} 項活動`;
+    if (DATA.errors && DATA.errors.length) {
+      info.textContent += `（${DATA.errors.map((e) => e.calendar).join('、')} 同步失敗）`;
+    }
+  } else {
+    info.textContent = '尚未同步';
+  }
+  render();
+}
+load();
+
+// ===== PWA：註冊 Service Worker（離線快取）=====
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  });
+}
+
+// ===== PWA：安裝提示 =====
+let deferredInstall = null;
+const installBtn = document.querySelector('#installBtn');
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredInstall = e;
+  installBtn.classList.add('show');
+});
+installBtn.onclick = async () => {
+  if (deferredInstall) {
+    deferredInstall.prompt();
+    await deferredInstall.userChoice;
+    deferredInstall = null;
+    installBtn.classList.remove('show');
+  } else {
+    alert('iPhone／iPad：點瀏覽器下方的「分享」按鈕，再選「加入主畫面」。');
+  }
+};
+// iOS Safari 不支援 beforeinstallprompt，手動顯示安裝按鈕
+const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+const isStandalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+if (isIos && !isStandalone) installBtn.classList.add('show');
+window.addEventListener('appinstalled', () => installBtn.classList.remove('show'));
+
+// ===== 離線提示 =====
+function updateOnlineStatus() {
+  const info = document.querySelector('#syncInfo');
+  if (!navigator.onLine && info.textContent && !info.textContent.includes('離線')) {
+    info.textContent += '（離線中，顯示上次同步資料）';
+  }
+}
+window.addEventListener('offline', updateOnlineStatus);
+</script>
+</body>
+</html>

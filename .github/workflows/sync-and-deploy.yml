@@ -1,0 +1,65 @@
+name: 同步日曆並發布
+
+on:
+  # 每小時第 7 分鐘同步一次（避開整點尖峰，比較不容易被延遲）
+  # GitHub 的排程用 UTC 時間；每小時一次的話時區不影響結果
+  schedule:
+    - cron: '7 * * * *'
+  # 也可以在 Actions 頁面手動按 Run workflow 立即同步
+  workflow_dispatch:
+  # 推程式碼到 main 時也重新發布（資料檔的自動 commit 不觸發，避免無限迴圈）
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'data/events.json'
+
+permissions:
+  contents: write   # 把同步後的 data/events.json commit 回 repo
+  pages: write      # 發布 GitHub Pages
+  id-token: write   # Pages 部署驗證
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  sync-and-deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: 取得程式碼
+        uses: actions/checkout@v4
+
+      - name: 設定 Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: 同步 Google 日曆
+        run: node scripts/sync.mjs
+
+      - name: 把最新資料 commit 回 repo
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/events.json
+          if git diff --cached --quiet; then
+            echo "資料沒有變化，不需要 commit"
+          else
+            git commit -m "同步日曆資料 [skip ci]"
+            git push
+          fi
+
+      - name: 設定 GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: 打包網站
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: '.'
+
+      - name: 發布到 GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
